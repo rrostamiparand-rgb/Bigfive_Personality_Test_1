@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>آزمون شناخت شخصیت — نمونه اجرایی</title>
+<style>
+:root {
+  --ink:#14213d; --muted:#76809b; --line:#e7e9f2; --purple:#7157df;
+  --bg1:#fbf9ff; --bg2:#f6f9ff;
+}
+*{box-sizing:border-box}
+button,input,select,textarea{font:inherit}
+body{
+  margin:0; min-height:100vh; font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+  color:var(--ink); background:
+  radial-gradient(circle at 20% 0%, #f0e8ff 0, transparent 28%),
+  radial-gradient(circle at 90% 12%, #e9f1ff 0, transparent 30%),
+  linear-gradient(145deg,var(--bg1),var(--bg2));
+}
+.shell{max-width:1450px;margin:28px auto;padding:0 24px}
+.app{
+  min-height:calc(100vh - 56px); background:rgba(255,255,255,.86);
+  border:1px solid rgba(213,217,234,.85); border-radius:34px;
+  box-shadow:0 24px 70px rgba(69,59,120,.12); backdrop-filter:blur(18px);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+header{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;padding:28px 38px 20px;gap:28px}
+.head-action{color:#5944be;font-weight:700;font-size:18px}
+.head-action.left{text-align:left}
+.progressbox{text-align:center}
+.counter{font-weight:800;margin-bottom:12px}
+.bar{height:8px;border-radius:99px;background:#e8e9f0;overflow:hidden;direction:ltr}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#7a54db,#9b8cf4);transition:width .28s ease}
+.main{padding:18px 32px 8px;flex:1}
+.card{
+  height:100%; min-height:580px; border:1px solid #ececf3;border-radius:28px;background:#fff;
+  box-shadow:0 10px 30px rgba(46,54,93,.07);padding:68px 46px 52px;
+  display:flex;flex-direction:column;justify-content:center;
+}
+.prompt{font-size:clamp(25px,2.15vw,36px);font-weight:600;text-align:center;line-height:1.75;margin:0 auto 74px;max-width:1280px;letter-spacing:-0.2px}
+.choices{display:grid;grid-template-columns:repeat(5,1fr);gap:24px;direction:rtl}
+.choice{
+  border:1.5px solid var(--c); background:var(--b); color:var(--t);
+  min-height:168px;border-radius:24px;padding:24px 18px;font-size:18px;font-weight:600;
+  cursor:pointer;transition:.18s ease;line-height:1.75;direction:rtl;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  box-shadow:0 8px 24px rgba(30,40,90,.04)
+}
+.choice:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(30,40,90,.10)}
+.choice.selected{outline:4px solid color-mix(in srgb,var(--c) 28%,transparent);transform:translateY(-2px)}
+.c1{--c:#f3a5a5;--b:#fff4f4;--t:#bd3434}
+.c2{--c:#f4c69a;--b:#fff8f0;--t:#b56828}
+.c3{--c:#ecd88e;--b:#fffbed;--t:#9c7212}
+.c4{--c:#a8dec2;--b:#f2fbf6;--t:#187344}
+.c5{--c:#abc8fa;--b:#f3f7ff;--t:#245fba}
+
+.choice-content{display:grid;grid-template-rows:48px 1fr;align-items:start;justify-items:center;row-gap:14px;width:100%;height:100%}
+.choice-icon{width:42px;height:42px;display:block}
+.choice-label{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.75;min-height:64px}
+.choice .track{stroke:#e37a7a;stroke-width:6;fill:none}
+.choice .progress{stroke-linecap:round;stroke-width:6;fill:none;transform:rotate(-90deg);transform-origin:50% 50%}
+.choice.c1 .progress{stroke:#da4a4a}
+.choice.c2 .progress,.choice.c3 .progress,.choice.c4 .progress,.choice.c5 .progress{stroke:#31a96b}
+
+footer{display:grid;grid-template-columns:auto 1fr auto;align-items:center;padding:22px 36px 30px;gap:20px;direction:ltr}
+.nav{border:1px solid #e1e3ee;background:#fff;border-radius:999px;padding:15px 28px;font-size:18px;font-weight:600;color:#614bd0;cursor:pointer;font-family:inherit}
+.nav:disabled{opacity:.38;cursor:not-allowed}
+.next{grid-column:1;justify-self:start}
+.tip{grid-column:2;text-align:center;color:#7e86a2;font-size:15px;font-family:inherit;direction:rtl}
+.prev{grid-column:3;justify-self:end}
+.overlay{position:fixed;inset:0;background:rgba(25,27,45,.32);display:none;align-items:center;justify-content:center;padding:24px}
+.modal{max-width:620px;background:#fff;border-radius:28px;padding:36px;box-shadow:0 25px 80px rgba(0,0,0,.2);text-align:right}
+.modal h2{margin-top:0}
+.modal button{border:0;border-radius:14px;padding:12px 20px;background:#7157df;color:#fff;font-weight:800;cursor:pointer}
+@media(max-width:950px){
+ header{grid-template-columns:1fr 1fr;padding:20px} .progressbox{grid-column:1/-1;grid-row:2}
+ .main{padding:10px 14px} .card{padding:42px 18px;min-height:auto}
+ .prompt{margin-bottom:34px;font-size:25px}
+ .choices{grid-template-columns:1fr;gap:12px;direction:rtl}
+ .choice{min-height:68px;border-radius:18px;padding:14px;font-size:16px}
+ footer{grid-template-columns:1fr 1fr;padding:18px} .tip{grid-column:1/-1;grid-row:1}
+}
+
+.report-wrap{display:none;padding:34px;direction:rtl}
+.report-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:22px}
+.report-title{font-size:26px;font-weight:600;margin:0 0 8px;letter-spacing:-.2px}
+.report-sub{color:#77809a;line-height:1.9;margin:0}
+.badge{background:#f2efff;color:#654fc4;border:1px solid #ddd5ff;border-radius:999px;padding:10px 16px;font-weight:600;white-space:nowrap}
+.summary-card{background:linear-gradient(135deg,#faf9ff,#f7fbff);border:1px solid #e8e5f3;border-radius:22px;padding:22px 24px;margin-bottom:20px}
+.summary-card h3{margin:0 0 12px;font-size:18px;font-weight:600}
+.summary-card p{margin:0;line-height:2;color:#424b66}
+.facets{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.facet{background:#fff;border:1px solid #e9ebf2;border-radius:20px;padding:20px;box-shadow:0 6px 18px rgba(39,47,84,.045)}
+.facet-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px}
+.facet-name{font-size:17px;font-weight:600}
+.score-pill{border-radius:999px;padding:6px 11px;font-weight:600;background:#f4f5fa;font-size:14px}
+.meter{height:10px;background:#edf0f5;border-radius:99px;overflow:hidden;margin:10px 0 14px;direction:ltr}
+.meter>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7a5bde,#55b88b)}
+.interp{color:#4f5872;line-height:2;font-size:14.5px;margin:0}
+.report-actions{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+.report-btn{border:0;border-radius:999px;padding:13px 22px;font:inherit;font-weight:600;cursor:pointer;background:#6e56cf;color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.report-btn.secondary{background:#fff;color:#5f4bc4;border:1px solid #ddd8f2}
+.report-note{margin-top:22px;padding:16px 18px;border-radius:18px;background:#fff8e9;border:1px solid #f1dfb7;color:#6f5d34;line-height:1.9;font-size:14px}
+@media(max-width:900px){.facets{grid-template-columns:1fr}.report-head{flex-direction:column}.report-wrap{padding:18px}}
+@media print{
+  body{background:#fff}
+  .shell{max-width:none;margin:0;padding:0}
+  .app{box-shadow:none;border:0;border-radius:0}
+  #quizArea,header,footer,.report-actions{display:none!important}
+  .report-wrap{display:block!important;padding:0}
+}
+
+
+.next-stack{grid-column:1;display:flex;flex-direction:column;align-items:stretch;gap:9px;justify-self:start}
+.next-stack .next{grid-column:auto;justify-self:auto}
+.result-under-end{
+  display:none;
+  border:1px solid #e1e3ee;
+  background:#fff;
+  border-radius:999px;
+  color:#9a7a24;
+  font-family:inherit;
+  font-size:18px;
+  font-weight:600;
+  padding:15px 28px;
+  cursor:pointer;
+  text-decoration:none;
+  min-width:0;
+}
+.result-under-end:hover{
+  background:#fcfbf6;
+  box-shadow:0 6px 16px rgba(30,40,90,.06);
+}
+@media(max-width:950px){
+  .next-stack{grid-column:1;grid-row:1;align-items:flex-start}
+}
+
+
+.intro-screen{min-height:calc(100vh - 56px);display:flex;align-items:center;justify-content:center;padding:34px}
+.intro-card{width:min(720px,100%);background:#fff;border:1px solid #e8eaf2;border-radius:28px;padding:34px;box-shadow:0 18px 55px rgba(48,42,86,.10)}
+.intro-card h1{font-size:25px;font-weight:600;margin:0 0 10px}
+.intro-card .lead{color:#68718d;line-height:2;margin:0 0 26px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field.full{grid-column:1/-1}
+.field label{font-size:14px;font-weight:600;color:#39415b}
+.field input{border:1px solid #dde1eb;border-radius:15px;padding:13px 14px;font:inherit;outline:none;background:#fff}
+.field input:focus{border-color:#a89aea;box-shadow:0 0 0 3px rgba(113,87,223,.09)}
+.consent{display:flex;gap:10px;align-items:flex-start;color:#5d6680;line-height:1.9;font-size:13.5px;margin:20px 0}
+.consent input{margin-top:6px}
+.start-btn{border:0;border-radius:999px;background:#6f57d8;color:#fff;font:inherit;font-weight:600;padding:14px 26px;cursor:pointer}
+.form-error{color:#b54141;font-size:13px;margin-top:10px;display:none}
+.email-status{margin-top:18px;border:1px solid #e5e7ef;border-radius:16px;padding:14px 16px;line-height:1.8;font-size:14px;background:#fbfbfe;color:#566078}
+.email-status.ok{background:#f2fbf6;border-color:#cdebd8;color:#246c43}
+.email-status.err{background:#fff5f5;border-color:#f1cccc;color:#9b3535}
+.retry-email{margin-top:10px;border:1px solid #ddd8f2;background:#fff;border-radius:999px;padding:9px 15px;color:#6550c8;font:inherit;font-size:14px;cursor:pointer}
+@media(max-width:700px){.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.intro-card{padding:24px}}
+
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<div class="shell"><div class="app">
+
+<section class="intro-screen" id="introScreen">
+  <div class="intro-card">
+    <h1>آزمون شخصیت IPIP-NEO 300</h1>
+    <p class="lead">پیش از شروع، مشخصات زیر را وارد کنید. پس از تکمیل آزمون، گزارش شخصیت شما ساخته می‌شود و یک نسخه PDF برای خودتان و یک نسخه برای مسئول تعیین‌شده سازمان از طریق Gmail ارسال خواهد شد.</p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="fullName">نام و نام خانوادگی</label>
+        <input id="fullName" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="email">ایمیل</label>
+        <input id="email" type="email" autocomplete="email">
+      </div>
+      <div class="field full">
+        <label for="employeeId">کد پرسنلی</label>
+        <input id="employeeId" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="مثلاً 1234">
+      </div>
+    </div>
+    <label class="consent">
+      <input id="consent" type="checkbox">
+      <span>تأیید می‌کنم که نتیجه این آزمون برای خودشناسی و توسعه فردی تهیه می‌شود و مطابق سیاست‌های سازمان می‌تواند در پرونده پرسنلی من نگهداری شود.</span>
+    </label>
+    <button class="start-btn" onclick="startAssessment()">شروع آزمون</button>
+    <div class="form-error" id="formError">لطفاً نام، ایمیل معتبر و تأیید رضایت را تکمیل کنید.</div>
+  </div>
+</section>
+
+<header id="quizHeader" style="display:none">
+  <div class="head-action">ذخیره خودکار فعال است</div>
+  <div class="progressbox">
+    <div class="counter" id="counter"></div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+  </div>
+  <div class="head-action left">آزمون شخصیت IPIP-NEO 300</div>
+</header>
+<main class="main" id="quizArea" style="display:none">
+  <section class="card">
+    <div class="prompt" id="prompt"></div>
+    <div class="choices" id="choices"></div>
+  </section>
+</main>
+<footer id="quizFooter" style="display:none">
+  <div class="next-stack">
+      <button class="nav next" id="next">بعدی ←</button>
+      <button class="result-under-end" id="resultUnderEnd" onclick="showReport()">مشاهده نتیجه</button>
+    </div>
+  <div class="tip">پاسخ درست یا غلط وجود ندارد؛ گزینه‌ای را انتخاب کنید که بیشتر شبیه شماست.</div>
+  <button class="nav prev" id="prev">→ قبلی</button>
+</footer>
+
+<section class="report-wrap" id="reportWrap">
+  <div class="report-head">
+    <div>
+      <h1 class="report-title">پروفایل شخصیت IPIP-NEO</h1>
+      <p class="report-sub" id="participantReportLine">گزارش کامل بر پایه ۳۰۰ گزاره</p>
+    </div>
+    <div class="badge" id="answeredBadge"></div>
+  </div>
+
+  <div class="summary-card">
+    <h3>برداشت کلی</h3>
+    <p id="overallText"></p>
+  </div>
+
+  <div style="font-size:16px;font-weight:600;margin:4px 2px 14px;color:#2d3550">پنج بُعد اصلی و ۳۰ ویژگی جزئی‌تر</div><div class="facets" id="facetCards"></div>
+
+  <div class="email-status" id="emailStatus">در حال آماده‌سازی گزارش برای ارسال ایمیلی…</div>
+<button class="retry-email" id="retryEmail" style="display:none" onclick="emailCurrentReport()">تلاش دوباره برای ارسال</button>
+<div class="report-note">
+    درصدهای این گزارش امتیاز نسبی شما در مقیاس پاسخ‌های همین آزمون هستند و «صدک جمعیت» محسوب نمی‌شوند. این آزمون ابزار تشخیص پزشکی یا روان‌پزشکی نیست و بهتر است برای خودشناسی و توسعه فردی استفاده شود.
+  </div>
+
+  <div class="report-actions">
+    <button class="report-btn" onclick="printCurrentReport()">چاپ / ذخیره PDF</button>
+    <a class="report-btn secondary" id="downloadReportLink" download="personality-report-fa.html" href="#">دانلود گزارش</a>
+    <button class="report-btn secondary" onclick="backToQuiz()">بازگشت به پاسخ‌ها</button>
+  </div>
+</section>
+
+</div></div>
+
+<div class="overlay" id="overlay"><div class="modal">
+<h2>پایان آزمون</h2>
+<p>به همه گزاره‌ها پاسخ دادید. اکنون می‌توانید پروفایل شخصیتی خود را مشاهده کنید.</p>
+<p id="doneText"></p>
+<button onclick="document.getElementById('overlay').style.display='none';showReport()">مشاهده نتیجه</button>
+</div></div>
+
+<script>
+
+let participant = JSON.parse(localStorage.getItem("ipip_fa_participant") || "null");
+
+document.addEventListener("input", e=>{
+  if(e.target && e.target.id==="employeeId"){
+    e.target.value=e.target.value.replace(/\D/g,"").slice(0,4);
+  }
+});
+function validEmail(value){
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+function startAssessment(){
+  const fullName=document.getElementById("fullName").value.trim();
+  const email=document.getElementById("email").value.trim();
+  const employeeId=document.getElementById("employeeId").value.trim();
+  const consent=document.getElementById("consent").checked;
+  const err=document.getElementById("formError");
+  if(!fullName || !validEmail(email) || !/^[0-9]{4}$/.test(employeeId) || !consent){
+    err.textContent="لطفاً نام، ایمیل معتبر، کد پرسنلی چهار رقمی و تأیید رضایت را تکمیل کنید."; err.style.display="block"; return;
+  }
+  err.style.display="none";
+  participant={fullName,email,employeeId};
+  localStorage.setItem("ipip_fa_participant",JSON.stringify(participant));
+  document.getElementById("introScreen").style.display="none";
+  document.getElementById("quizHeader").style.display="";
+  document.getElementById("quizArea").style.display="";
+  document.getElementById("quizFooter").style.display="";
+  render();
+}
+
+const questions = [{"id": 1, "text": "درباره مسائل مختلف زیاد نگران می‌شوم.", "reverse": false, "facet": "N1", "domain": "N"}, {"id": 2, "text": "به‌راحتی با دیگران دوست می‌شوم.", "reverse": false, "facet": "E1", "domain": "E"}, {"id": 3, "text": "تخیل زنده و فعالی دارم.", "reverse": false, "facet": "O1", "domain": "O"}, {"id": 4, "text": "به دیگران اعتماد می‌کنم.", "reverse": false, "facet": "A1", "domain": "A"}, {"id": 5, "text": "کارها را با موفقیت به پایان می‌رسانم.", "reverse": false, "facet": "C1", "domain": "C"}, {"id": 6, "text": "به‌راحتی عصبانی می‌شوم.", "reverse": false, "facet": "N2", "domain": "N"}, {"id": 7, "text": "از مهمانی‌ها و جمع‌های بزرگ لذت می‌برم.", "reverse": false, "facet": "E2", "domain": "E"}, {"id": 8, "text": "هنر را بخش مهمی از زندگی می‌دانم.", "reverse": false, "facet": "O2", "domain": "O"}, {"id": 9, "text": "حتی اگر بتوانم، در مسائل مالی تقلب نمی‌کنم.", "reverse": false, "facet": "A2", "domain": "A"}, {"id": 10, "text": "نظم را دوست دارم.", "reverse": false, "facet": "C2", "domain": "C"}, {"id": 11, "text": "اغلب احساس دل‌گرفتگی می‌کنم.", "reverse": false, "facet": "N3", "domain": "N"}, {"id": 12, "text": "معمولاً هدایت امور را به دست می‌گیرم.", "reverse": false, "facet": "E3", "domain": "E"}, {"id": 13, "text": "احساساتم را عمیق تجربه می‌کنم.", "reverse": false, "facet": "O3", "domain": "O"}, {"id": 14, "text": "کاری می‌کنم دیگران در کنارم احساس راحتی کنند.", "reverse": false, "facet": "A3", "domain": "A"}, {"id": 15, "text": "سعی می‌کنم قوانین را رعایت کنم.", "reverse": false, "facet": "C3", "domain": "C"}, {"id": 16, "text": "به‌راحتی مرعوب می‌شوم.", "reverse": false, "facet": "N4", "domain": "N"}, {"id": 17, "text": "تقریباً همیشه مشغول کاری هستم.", "reverse": false, "facet": "E4", "domain": "E"}, {"id": 18, "text": "تنوع را به کارهای تکراری ترجیح می‌دهم.", "reverse": false, "facet": "O4", "domain": "O"}, {"id": 19, "text": "آدم سخت‌گیری نیستم.", "reverse": false, "facet": "A4", "domain": "A"}, {"id": 20, "text": "مستقیم به سمت هدفم می‌روم.", "reverse": false, "facet": "C4", "domain": "C"}, {"id": 21, "text": "گاهی بیش از حد غذا می‌خورم.", "reverse": false, "facet": "N5", "domain": "N"}, {"id": 22, "text": "هیجان را دوست دارم.", "reverse": false, "facet": "E5", "domain": "E"}, {"id": 23, "text": "حل مسائل پیچیده برایم لذت‌بخش است.", "reverse": false, "facet": "O5", "domain": "O"}, {"id": 24, "text": "دوست ندارم مرکز توجه باشم.", "reverse": false, "facet": "A5", "domain": "A"}, {"id": 25, "text": "کارهای روزمره را سریع انجام می‌دهم.", "reverse": false, "facet": "C5", "domain": "C"}, {"id": 26, "text": "به‌راحتی دستپاچه می‌شوم.", "reverse": false, "facet": "N6", "domain": "N"}, {"id": 27, "text": "معمولاً شادی‌ام را به اطرافیان منتقل می‌کنم.", "reverse": false, "facet": "E6", "domain": "E"}, {"id": 28, "text": "معمولاً از دیدگاه‌های اجتماعی آزادی‌خواهانه حمایت می‌کنم.", "reverse": false, "facet": "O6", "domain": "O"}, {"id": 29, "text": "با افراد بی‌خانمان احساس همدلی می‌کنم.", "reverse": false, "facet": "A6", "domain": "A"}, {"id": 30, "text": "سعی می‌کنم از اشتباه جلوگیری کنم.", "reverse": false, "facet": "C6", "domain": "C"}, {"id": 31, "text": "معمولاً انتظار بدترین اتفاق را دارم.", "reverse": false, "facet": "N1", "domain": "N"}, {"id": 32, "text": "خیلی زود با دیگران صمیمی می‌شوم.", "reverse": false, "facet": "E1", "domain": "E"}, {"id": 33, "text": "از خیال‌پردازی‌های آزاد و گسترده لذت می‌برم.", "reverse": false, "facet": "O1", "domain": "O"}, {"id": 34, "text": "فکر می‌کنم بیشتر آدم‌ها نیت خوبی دارند.", "reverse": false, "facet": "A1", "domain": "A"}, {"id": 35, "text": "در کاری که انجام می‌دهم توانمند هستم.", "reverse": false, "facet": "C1", "domain": "C"}, {"id": 36, "text": "به‌راحتی کلافه می‌شوم.", "reverse": false, "facet": "N2", "domain": "N"}, {"id": 37, "text": "در مهمانی‌ها با افراد زیادی صحبت می‌کنم.", "reverse": false, "facet": "E2", "domain": "E"}, {"id": 38, "text": "موسیقی را دوست دارم.", "reverse": false, "facet": "O2", "domain": "O"}, {"id": 39, "text": "به قوانین پایبند می‌مانم.", "reverse": false, "facet": "A2", "domain": "A"}, {"id": 40, "text": "از مرتب‌کردن وسایل لذت می‌برم.", "reverse": false, "facet": "C2", "domain": "C"}, {"id": 41, "text": "گاهی از خودم خوشم نمی‌آید.", "reverse": false, "facet": "N3", "domain": "N"}, {"id": 42, "text": "سعی می‌کنم دیگران را هدایت کنم.", "reverse": false, "facet": "E3", "domain": "E"}, {"id": 43, "text": "احساسات دیگران را به‌خوبی درک می‌کنم.", "reverse": false, "facet": "O3", "domain": "O"}, {"id": 44, "text": "نیازهای دیگران را زود متوجه می‌شوم.", "reverse": false, "facet": "A3", "domain": "A"}, {"id": 45, "text": "به قول‌هایم عمل می‌کنم.", "reverse": false, "facet": "C3", "domain": "C"}, {"id": 46, "text": "نگرانم که مبادا کار اشتباهی انجام دهم.", "reverse": false, "facet": "N4", "domain": "N"}, {"id": 47, "text": "همیشه در حال رفت‌وآمد و فعالیت هستم.", "reverse": false, "facet": "E4", "domain": "E"}, {"id": 48, "text": "دوست دارم جاهای جدید را ببینم.", "reverse": false, "facet": "O4", "domain": "O"}, {"id": 49, "text": "از درگیری و روبه‌رو شدن با دیگران خوشم نمی‌آید.", "reverse": false, "facet": "A4", "domain": "A"}, {"id": 50, "text": "سخت کار می‌کنم.", "reverse": false, "facet": "C4", "domain": "C"}, {"id": 51, "text": "گاهی خودم هم دقیق نمی‌دانم چرا بعضی کارها را انجام می‌دهم.", "reverse": false, "facet": "N5", "domain": "N"}, {"id": 52, "text": "به دنبال ماجراجویی هستم.", "reverse": false, "facet": "E5", "domain": "E"}, {"id": 53, "text": "مطالعه مطالب چالش‌برانگیز را دوست دارم.", "reverse": false, "facet": "O5", "domain": "O"}, {"id": 54, "text": "دوست ندارم زیاد درباره خودم صحبت کنم.", "reverse": false, "facet": "A5", "domain": "A"}, {"id": 55, "text": "معمولاً آماده‌ام.", "reverse": false, "facet": "C5", "domain": "C"}, {"id": 56, "text": "گاهی اتفاقات آن‌قدر زیاد می‌شوند که احساس می‌کنم از توانم خارج است.", "reverse": false, "facet": "N6", "domain": "N"}, {"id": 57, "text": "زیاد خوش می‌گذرانم.", "reverse": false, "facet": "E6", "domain": "E"}, {"id": 58, "text": "فکر می‌کنم همیشه نمی‌توان یک پاسخ مطلقاً درست یا غلط پیدا کرد.", "reverse": false, "facet": "O6", "domain": "O"}, {"id": 59, "text": "با کسانی که شرایط سخت‌تری از من دارند همدلی می‌کنم.", "reverse": false, "facet": "A6", "domain": "A"}, {"id": 60, "text": "در انتخاب کلماتم دقت می‌کنم.", "reverse": false, "facet": "C6", "domain": "C"}, {"id": 61, "text": "از چیزهای زیادی می‌ترسم.", "reverse": false, "facet": "N1", "domain": "N"}, {"id": 62, "text": "در کنار دیگران احساس راحتی می‌کنم.", "reverse": false, "facet": "E1", "domain": "E"}, {"id": 63, "text": "خیال‌پردازی روزانه را دوست دارم.", "reverse": false, "facet": "O1", "domain": "O"}, {"id": 64, "text": "معمولاً حرف دیگران را باور می‌کنم.", "reverse": false, "facet": "A1", "domain": "A"}, {"id": 65, "text": "کارها را روان و بدون دردسر پیش می‌برم.", "reverse": false, "facet": "C1", "domain": "C"}, {"id": 66, "text": "به‌راحتی ناراحت می‌شوم.", "reverse": false, "facet": "N2", "domain": "N"}, {"id": 67, "text": "از عضویت در یک گروه لذت می‌برم.", "reverse": false, "facet": "E2", "domain": "E"}, {"id": 68, "text": "زیبایی‌هایی را می‌بینم که شاید دیگران متوجهشان نشوند.", "reverse": false, "facet": "O2", "domain": "O"}, {"id": 69, "text": "گاهی برای پیشبرد کارم از تعریف و تمجید استفاده می‌کنم.", "reverse": true, "facet": "A2", "domain": "A"}, {"id": 70, "text": "دوست دارم همه‌چیز دقیق و مرتب باشد.", "reverse": false, "facet": "C2", "domain": "C"}, {"id": 71, "text": "اغلب روحیه‌ام پایین است.", "reverse": false, "facet": "N3", "domain": "N"}, {"id": 72, "text": "می‌توانم دیگران را برای انجام کاری متقاعد کنم.", "reverse": false, "facet": "E3", "domain": "E"}, {"id": 73, "text": "نسبت به موضوعاتی که برایم مهم‌اند شور و اشتیاق زیادی دارم.", "reverse": false, "facet": "O3", "domain": "O"}, {"id": 74, "text": "کمک‌کردن به دیگران را دوست دارم.", "reverse": false, "facet": "A3", "domain": "A"}, {"id": 75, "text": "تعهدات مالی‌ام را به‌موقع انجام می‌دهم.", "reverse": false, "facet": "C3", "domain": "C"}, {"id": 76, "text": "شروع ارتباط با افراد جدید برایم دشوار است.", "reverse": false, "facet": "N4", "domain": "N"}, {"id": 77, "text": "در اوقات فراغت هم فعالیت‌های زیادی انجام می‌دهم.", "reverse": false, "facet": "E4", "domain": "E"}, {"id": 78, "text": "به موضوعات مختلف علاقه‌مندم.", "reverse": false, "facet": "O4", "domain": "O"}, {"id": 79, "text": "دوست ندارم آدم زورگو یا تحمیل‌کننده‌ای به نظر برسم.", "reverse": false, "facet": "A4", "domain": "A"}, {"id": 80, "text": "برنامه‌هایم را به عمل تبدیل می‌کنم.", "reverse": false, "facet": "C4", "domain": "C"}, {"id": 81, "text": "گاهی کارهایی می‌کنم که بعداً پشیمان می‌شوم.", "reverse": false, "facet": "N5", "domain": "N"}, {"id": 82, "text": "فعالیت و جنب‌وجوش را دوست دارم.", "reverse": false, "facet": "E5", "domain": "E"}, {"id": 83, "text": "دایره واژگان گسترده‌ای دارم.", "reverse": false, "facet": "O5", "domain": "O"}, {"id": 84, "text": "خودم را فردی معمولی می‌دانم.", "reverse": false, "facet": "A5", "domain": "A"}, {"id": 85, "text": "کارها را بدون معطلی شروع می‌کنم.", "reverse": false, "facet": "C5", "domain": "C"}, {"id": 86, "text": "گاهی احساس می‌کنم از پس شرایط برنمی‌آیم.", "reverse": false, "facet": "N6", "domain": "N"}, {"id": 87, "text": "شادی‌ام را خیلی بی‌پیرایه نشان می‌دهم.", "reverse": false, "facet": "E6", "domain": "E"}, {"id": 88, "text": "فکر می‌کنم مجرمان بیشتر از تنبیه به کمک و اصلاح نیاز دارند.", "reverse": false, "facet": "O6", "domain": "O"}, {"id": 89, "text": "همکاری را به رقابت ترجیح می‌دهم.", "reverse": false, "facet": "A6", "domain": "A"}, {"id": 90, "text": "روی مسیری که انتخاب کرده‌ام می‌مانم.", "reverse": false, "facet": "C6", "domain": "C"}, {"id": 91, "text": "به‌راحتی دچار استرس می‌شوم.", "reverse": false, "facet": "N1", "domain": "N"}, {"id": 92, "text": "در برخورد با دیگران راحت هستم.", "reverse": false, "facet": "E1", "domain": "E"}, {"id": 93, "text": "دوست دارم در افکارم غرق شوم.", "reverse": false, "facet": "O1", "domain": "O"}, {"id": 94, "text": "فکر می‌کنم بیشتر آدم‌ها اصول اخلاقی دارند.", "reverse": false, "facet": "A1", "domain": "A"}, {"id": 95, "text": "معمولاً از تصمیم و موقعیتم مطمئنم.", "reverse": false, "facet": "C1", "domain": "C"}, {"id": 96, "text": "اغلب بدخلق می‌شوم.", "reverse": false, "facet": "N2", "domain": "N"}, {"id": 97, "text": "دیگران را در کارهایم مشارکت می‌دهم.", "reverse": false, "facet": "E2", "domain": "E"}, {"id": 98, "text": "گل‌ها را دوست دارم.", "reverse": false, "facet": "O2", "domain": "O"}, {"id": 99, "text": "گاهی از دیگران برای رسیدن به هدف خودم استفاده می‌کنم.", "reverse": true, "facet": "A2", "domain": "A"}, {"id": 100, "text": "نظم و روال مشخص را دوست دارم.", "reverse": false, "facet": "C2", "domain": "C"}, {"id": 101, "text": "گاهی نظر خوبی درباره خودم ندارم.", "reverse": false, "facet": "N3", "domain": "N"}, {"id": 102, "text": "سعی می‌کنم روی دیگران اثر بگذارم.", "reverse": false, "facet": "E3", "domain": "E"}, {"id": 103, "text": "از بررسی خودم و زندگی‌ام لذت می‌برم.", "reverse": false, "facet": "O3", "domain": "O"}, {"id": 104, "text": "نسبت به دیگران احساس مسئولیت و توجه دارم.", "reverse": false, "facet": "A3", "domain": "A"}, {"id": 105, "text": "راست می‌گویم.", "reverse": false, "facet": "C3", "domain": "C"}, {"id": 106, "text": "دوست ندارم توجه دیگران را به خودم جلب کنم، چون معذب می‌شوم.", "reverse": false, "facet": "N4", "domain": "N"}, {"id": 107, "text": "می‌توانم چند کار را هم‌زمان مدیریت کنم.", "reverse": false, "facet": "E4", "domain": "E"}, {"id": 108, "text": "شروع کارهای تازه را دوست دارم.", "reverse": false, "facet": "O4", "domain": "O"}, {"id": 109, "text": "گاهی لحن تندی پیدا می‌کنم.", "reverse": true, "facet": "A4", "domain": "A"}, {"id": 110, "text": "با تمام توان وارد کارها می‌شوم.", "reverse": false, "facet": "C4", "domain": "C"}, {"id": 111, "text": "گاهی در خوردن یا لذت‌های دیگر زیاده‌روی می‌کنم.", "reverse": false, "facet": "N5", "domain": "N"}, {"id": 112, "text": "از بودن در جمع‌های شلوغ و پرسر‌وصدا لذت می‌برم.", "reverse": false, "facet": "E5", "domain": "E"}, {"id": 113, "text": "می‌توانم حجم زیادی از اطلاعات را پردازش کنم.", "reverse": false, "facet": "O5", "domain": "O"}, {"id": 114, "text": "به‌ندرت از خودم تعریف می‌کنم.", "reverse": false, "facet": "A5", "domain": "A"}, {"id": 115, "text": "معمولاً بلافاصله دست‌به‌کار می‌شوم.", "reverse": false, "facet": "C5", "domain": "C"}, {"id": 116, "text": "گاهی تصمیم‌گیری برایم خیلی سخت می‌شود.", "reverse": false, "facet": "N6", "domain": "N"}, {"id": 117, "text": "معمولاً با خنده و شوخی از زندگی لذت می‌برم.", "reverse": false, "facet": "E6", "domain": "E"}, {"id": 118, "text": "فکر می‌کنم فقط یک باور دینی می‌تواند کاملاً درست باشد.", "reverse": true, "facet": "O6", "domain": "O"}, {"id": 119, "text": "رنج دیگران واقعاً روی من اثر می‌گذارد.", "reverse": false, "facet": "A6", "domain": "A"}, {"id": 120, "text": "گاهی بدون فکر وارد کاری می‌شوم.", "reverse": true, "facet": "C6", "domain": "C"}, {"id": 121, "text": "گاهی آن‌قدر درگیر مشکلاتم می‌شوم که ذهنم از آن‌ها جدا نمی‌شود.", "reverse": false, "facet": "N1", "domain": "N"}, {"id": 122, "text": "معمولاً حال دیگران را بهتر می‌کنم.", "reverse": false, "facet": "E1", "domain": "E"}, {"id": 123, "text": "به خیال‌پردازی‌هایم میدان می‌دهم.", "reverse": false, "facet": "O1", "domain": "O"}, {"id": 124, "text": "به خوبیِ ذاتی انسان‌ها باور دارم.", "reverse": false, "facet": "A1", "domain": "A"}, {"id": 125, "text": "معمولاً راه‌حل‌های خوبی پیدا می‌کنم.", "reverse": false, "facet": "C1", "domain": "C"}, {"id": 126, "text": "گاهی کنترل خشمم را از دست می‌دهم.", "reverse": false, "facet": "N2", "domain": "N"}, {"id": 127, "text": "مهمانی‌های غافلگیرکننده را دوست دارم.", "reverse": false, "facet": "E2", "domain": "E"}, {"id": 128, "text": "از زیبایی طبیعت لذت می‌برم.", "reverse": false, "facet": "O2", "domain": "O"}, {"id": 129, "text": "راه‌های دور زدن قوانین را بلدم.", "reverse": true, "facet": "A2", "domain": "A"}, {"id": 130, "text": "کارها را طبق برنامه انجام می‌دهم.", "reverse": false, "facet": "C2", "domain": "C"}, {"id": 131, "text": "تغییرات خلقی را زیاد تجربه می‌کنم.", "reverse": false, "facet": "N3", "domain": "N"}, {"id": 132, "text": "کنترل امور را به دست می‌گیرم.", "reverse": false, "facet": "E3", "domain": "E"}, {"id": 133, "text": "سعی می‌کنم خودم را بهتر بشناسم.", "reverse": false, "facet": "O3", "domain": "O"}, {"id": 134, "text": "معمولاً درباره دیگران با احترام صحبت می‌کنم.", "reverse": false, "facet": "A3", "domain": "A"}, {"id": 135, "text": "به وجدانم توجه می‌کنم.", "reverse": false, "facet": "C3", "domain": "C"}, {"id": 136, "text": "معمولاً فقط در کنار دوستان و افراد آشنا احساس راحتی می‌کنم.", "reverse": false, "facet": "N4", "domain": "N"}, {"id": 137, "text": "سریع واکنش نشان می‌دهم.", "reverse": false, "facet": "E4", "domain": "E"}, {"id": 138, "text": "ترجیح می‌دهم به چیزهایی بچسبم که از قبل می‌شناسم.", "reverse": true, "facet": "O4", "domain": "O"}, {"id": 139, "text": "گاهی با دیگران مخالفت می‌کنم.", "reverse": true, "facet": "A4", "domain": "A"}, {"id": 140, "text": "معمولاً بیشتر از چیزی که از من انتظار می‌رود تلاش می‌کنم.", "reverse": false, "facet": "C4", "domain": "C"}, {"id": 141, "text": "غذا خوردن را خیلی دوست دارم.", "reverse": false, "facet": "N5", "domain": "N"}, {"id": 142, "text": "از کارهای بی‌پروا لذت می‌برم.", "reverse": false, "facet": "E5", "domain": "E"}, {"id": 143, "text": "از فکرکردن عمیق درباره مسائل لذت می‌برم.", "reverse": false, "facet": "O5", "domain": "O"}, {"id": 144, "text": "گاهی فکر می‌کنم از دیگران بهترم.", "reverse": true, "facet": "A5", "domain": "A"}, {"id": 145, "text": "برنامه‌هایم را اجرا می‌کنم.", "reverse": false, "facet": "C5", "domain": "C"}, {"id": 146, "text": "گاهی احساساتم کاملاً بر من غلبه می‌کنند.", "reverse": false, "facet": "N6", "domain": "N"}, {"id": 147, "text": "زندگی را دوست دارم.", "reverse": false, "facet": "E6", "domain": "E"}, {"id": 148, "text": "معمولاً از دیدگاه‌های اجتماعی محافظه‌کارانه حمایت می‌کنم.", "reverse": true, "facet": "O6", "domain": "O"}, {"id": 149, "text": "مشکلات دیگران معمولاً برایم چندان مهم نیست.", "reverse": true, "facet": "A6", "domain": "A"}, {"id": 150, "text": "گاهی تصمیم‌های عجولانه می‌گیرم.", "reverse": true, "facet": "C6", "domain": "C"}, {"id": 151, "text": "مسائل مختلف به این راحتی آرامشم را به هم نمی‌زنند.", "reverse": true, "facet": "N1", "domain": "N"}, {"id": 152, "text": "شناختن من برای دیگران کمی زمان می‌برد.", "reverse": true, "facet": "E1", "domain": "E"}, {"id": 153, "text": "زمانی را به فکرکردن درباره خودم و مسائل اختصاص می‌دهم.", "reverse": false, "facet": "O1", "domain": "O"}, {"id": 154, "text": "معمولاً فکر می‌کنم در نهایت همه‌چیز درست می‌شود.", "reverse": false, "facet": "A1", "domain": "A"}, {"id": 155, "text": "می‌دانم چطور کارها را پیش ببرم.", "reverse": false, "facet": "C1", "domain": "C"}, {"id": 156, "text": "به‌ندرت کلافه می‌شوم.", "reverse": true, "facet": "N2", "domain": "N"}, {"id": 157, "text": "تنهایی را ترجیح می‌دهم.", "reverse": true, "facet": "E2", "domain": "E"}, {"id": 158, "text": "هنر را دوست ندارم.", "reverse": true, "facet": "O2", "domain": "O"}, {"id": 159, "text": "گاهی برای جلو افتادن تقلب می‌کنم.", "reverse": true, "facet": "A2", "domain": "A"}, {"id": 160, "text": "گاهی فراموش می‌کنم وسایل را سر جای خودشان بگذارم.", "reverse": true, "facet": "C2", "domain": "C"}, {"id": 161, "text": "گاهی احساس ناامیدی شدید می‌کنم.", "reverse": false, "facet": "N3", "domain": "N"}, {"id": 162, "text": "معمولاً منتظر می‌مانم دیگران هدایت امور را به دست بگیرند.", "reverse": true, "facet": "E3", "domain": "E"}, {"id": 163, "text": "به‌ندرت احساساتم را شدید تجربه می‌کنم.", "reverse": true, "facet": "O3", "domain": "O"}, {"id": 164, "text": "گاهی از بالا به دیگران نگاه می‌کنم.", "reverse": true, "facet": "A3", "domain": "A"}, {"id": 165, "text": "گاهی قوانین را زیر پا می‌گذارم.", "reverse": true, "facet": "C3", "domain": "C"}, {"id": 166, "text": "گاهی هنگام صحبت کلمات را گم می‌کنم یا زبانم می‌گیرد.", "reverse": false, "facet": "N4", "domain": "N"}, {"id": 167, "text": "دوست دارم آرام و بدون عجله زندگی کنم.", "reverse": true, "facet": "E4", "domain": "E"}, {"id": 168, "text": "از تغییر خوشم نمی‌آید.", "reverse": true, "facet": "O4", "domain": "O"}, {"id": 169, "text": "از بحث و درگیری لذت می‌برم.", "reverse": true, "facet": "A4", "domain": "A"}, {"id": 170, "text": "برای خودم و دیگران استانداردهای بالایی دارم.", "reverse": false, "facet": "C4", "domain": "C"}, {"id": 171, "text": "به‌ندرت در خوردن یا لذت‌ها زیاده‌روی می‌کنم.", "reverse": true, "facet": "N5", "domain": "N"}, {"id": 172, "text": "گاهی رفتارهای خیلی هیجانی و بی‌محابا دارم.", "reverse": false, "facet": "E5", "domain": "E"}, {"id": 173, "text": "ایده‌های انتزاعی برایم جذاب نیستند.", "reverse": true, "facet": "O5", "domain": "O"}, {"id": 174, "text": "نظر خیلی مثبتی درباره خودم دارم.", "reverse": true, "facet": "A5", "domain": "A"}, {"id": 175, "text": "گاهی شروع‌کردن کار برایم سخت است.", "reverse": true, "facet": "C5", "domain": "C"}, {"id": 176, "text": "در شرایط پرفشار معمولاً آرام می‌مانم.", "reverse": true, "facet": "N6", "domain": "N"}, {"id": 177, "text": "معمولاً جنبه مثبت زندگی را می‌بینم.", "reverse": false, "facet": "E6", "domain": "E"}, {"id": 178, "text": "فکر می‌کنم حمایت مالی دولت از هنر بیش از حد است.", "reverse": true, "facet": "O6", "domain": "O"}, {"id": 179, "text": "معمولاً با آدم‌های خیلی احساساتی یا دلسوز راحت نیستم.", "reverse": true, "facet": "A6", "domain": "A"}, {"id": 180, "text": "گاهی کارها را فقط بر اساس حال همان لحظه انجام می‌دهم.", "reverse": true, "facet": "C6", "domain": "C"}, {"id": 181, "text": "بیشتر اوقات احساس آرامش می‌کنم.", "reverse": true, "facet": "N1", "domain": "N"}, {"id": 182, "text": "گاهی در کنار دیگران احساس ناراحتی می‌کنم.", "reverse": true, "facet": "E1", "domain": "E"}, {"id": 183, "text": "به‌ندرت خیال‌پردازی می‌کنم.", "reverse": true, "facet": "O1", "domain": "O"}, {"id": 184, "text": "به آدم‌ها سخت اعتماد می‌کنم.", "reverse": true, "facet": "A1", "domain": "A"}, {"id": 185, "text": "گاهی شرایط را درست ارزیابی نمی‌کنم.", "reverse": true, "facet": "C1", "domain": "C"}, {"id": 186, "text": "خیلی کم پیش می‌آید واقعاً عصبانی شوم.", "reverse": true, "facet": "N2", "domain": "N"}, {"id": 187, "text": "گاهی دوست دارم کاملاً تنها باشم.", "reverse": true, "facet": "E2", "domain": "E"}, {"id": 188, "text": "شعر را دوست ندارم.", "reverse": true, "facet": "O2", "domain": "O"}, {"id": 189, "text": "گاهی دیگران را تحت فشار می‌گذارم.", "reverse": true, "facet": "A2", "domain": "A"}, {"id": 190, "text": "گاهی اتاق یا فضای شخصی‌ام نامرتب می‌شود.", "reverse": true, "facet": "C2", "domain": "C"}, {"id": 191, "text": "گاهی احساس می‌کنم زندگی‌ام مسیر روشنی ندارد.", "reverse": false, "facet": "N3", "domain": "N"}, {"id": 192, "text": "معمولاً در حاشیه می‌مانم.", "reverse": true, "facet": "E3", "domain": "E"}, {"id": 193, "text": "احساسات به این راحتی روی من اثر نمی‌گذارند.", "reverse": true, "facet": "O3", "domain": "O"}, {"id": 194, "text": "گاهی نسبت به احساسات دیگران بی‌تفاوت می‌شوم.", "reverse": true, "facet": "A3", "domain": "A"}, {"id": 195, "text": "گاهی به قولم عمل نمی‌کنم.", "reverse": true, "facet": "C3", "domain": "C"}, {"id": 196, "text": "به این راحتی خجالت‌زده نمی‌شوم.", "reverse": true, "facet": "N4", "domain": "N"}, {"id": 197, "text": "دوست دارم برای کارها وقت بگذارم و عجله نکنم.", "reverse": true, "facet": "E4", "domain": "E"}, {"id": 198, "text": "از ایده تغییر خوشم نمی‌آید.", "reverse": true, "facet": "O4", "domain": "O"}, {"id": 199, "text": "گاهی سر دیگران فریاد می‌زنم.", "reverse": true, "facet": "A4", "domain": "A"}, {"id": 200, "text": "روی کیفیت حساس هستم.", "reverse": false, "facet": "C4", "domain": "C"}, {"id": 201, "text": "معمولاً می‌توانم در برابر وسوسه‌ها مقاومت کنم.", "reverse": true, "facet": "N5", "domain": "N"}, {"id": 202, "text": "معمولاً آماده‌ام چیزهای جدید را دست‌کم یک بار امتحان کنم.", "reverse": false, "facet": "E5", "domain": "E"}, {"id": 203, "text": "از بحث‌های فلسفی دوری می‌کنم.", "reverse": true, "facet": "O5", "domain": "O"}, {"id": 204, "text": "نظر خیلی بالایی درباره خودم دارم.", "reverse": true, "facet": "A5", "domain": "A"}, {"id": 205, "text": "گاهی وقتم را هدر می‌دهم.", "reverse": true, "facet": "C5", "domain": "C"}, {"id": 206, "text": "می‌توانم از پس مسائل پیچیده برآیم.", "reverse": true, "facet": "N6", "domain": "N"}, {"id": 207, "text": "بلند می‌خندم.", "reverse": false, "facet": "E6", "domain": "E"}, {"id": 208, "text": "فکر می‌کنم قوانین باید با سخت‌گیری اجرا شوند.", "reverse": true, "facet": "O6", "domain": "O"}, {"id": 209, "text": "به اصل «مجازات متناسب با عمل» باور دارم.", "reverse": true, "facet": "A6", "domain": "A"}, {"id": 210, "text": "گاهی بدون فکر کافی وارد کارها می‌شوم.", "reverse": true, "facet": "C6", "domain": "C"}, {"id": 211, "text": "اتفاقات روزمره معمولاً به‌سادگی مرا آشفته نمی‌کنند.", "reverse": true, "facet": "N1", "domain": "N"}, {"id": 212, "text": "از ارتباط با دیگران دوری می‌کنم.", "reverse": true, "facet": "E1", "domain": "E"}, {"id": 213, "text": "تخیل قوی‌ای ندارم.", "reverse": true, "facet": "O1", "domain": "O"}, {"id": 214, "text": "گاهی فکر می‌کنم دیگران انگیزه‌های پنهانی دارند.", "reverse": true, "facet": "A1", "domain": "A"}, {"id": 215, "text": "گاهی در فهم بعضی مسائل مشکل دارم.", "reverse": true, "facet": "C1", "domain": "C"}, {"id": 216, "text": "به این راحتی چیزی مرا عصبی نمی‌کند.", "reverse": true, "facet": "N2", "domain": "N"}, {"id": 217, "text": "از مراسم و جمع‌های شلوغ خوشم نمی‌آید.", "reverse": true, "facet": "E2", "domain": "E"}, {"id": 218, "text": "از رفتن به موزه‌های هنری لذت نمی‌برم.", "reverse": true, "facet": "O2", "domain": "O"}, {"id": 219, "text": "گاهی وانمود می‌کنم نگران دیگرانم.", "reverse": true, "facet": "A2", "domain": "A"}, {"id": 220, "text": "وسایلم را این‌طرف و آن‌طرف رها می‌کنم.", "reverse": true, "facet": "C2", "domain": "C"}, {"id": 221, "text": "به‌ندرت احساس دل‌گرفتگی می‌کنم.", "reverse": true, "facet": "N3", "domain": "N"}, {"id": 222, "text": "گاهی حرف زیادی برای گفتن ندارم.", "reverse": true, "facet": "E3", "domain": "E"}, {"id": 223, "text": "به‌ندرت متوجه واکنش‌های احساسی خودم می‌شوم.", "reverse": true, "facet": "O3", "domain": "O"}, {"id": 224, "text": "گاهی باعث می‌شوم دیگران در کنارم احساس ناراحتی کنند.", "reverse": true, "facet": "A3", "domain": "A"}, {"id": 225, "text": "گاهی وظایف خودم را به دیگران واگذار می‌کنم.", "reverse": true, "facet": "C3", "domain": "C"}, {"id": 226, "text": "در موقعیت‌های ناآشنا هم معمولاً احساس راحتی می‌کنم.", "reverse": true, "facet": "N4", "domain": "N"}, {"id": 227, "text": "سبک زندگی آرام و کم‌شتاب را دوست دارم.", "reverse": true, "facet": "E4", "domain": "E"}, {"id": 228, "text": "به عادت‌های ثابت وابسته‌ام.", "reverse": true, "facet": "O4", "domain": "O"}, {"id": 229, "text": "گاهی به دیگران توهین می‌کنم.", "reverse": true, "facet": "A4", "domain": "A"}, {"id": 230, "text": "انگیزه خیلی بالایی برای موفقیت ندارم.", "reverse": true, "facet": "C4", "domain": "C"}, {"id": 231, "text": "معمولاً می‌توانم خواسته‌ها و هوس‌های لحظه‌ایم را کنترل کنم.", "reverse": true, "facet": "N5", "domain": "N"}, {"id": 232, "text": "گاهی به دنبال موقعیت‌های خطرناک می‌روم.", "reverse": false, "facet": "E5", "domain": "E"}, {"id": 233, "text": "درک ایده‌های انتزاعی برایم دشوار است.", "reverse": true, "facet": "O5", "domain": "O"}, {"id": 234, "text": "پاسخ بسیاری از سؤال‌ها را می‌دانم.", "reverse": true, "facet": "A5", "domain": "A"}, {"id": 235, "text": "گاهی برای شروع‌کردن کار به یک فشار بیرونی نیاز دارم.", "reverse": true, "facet": "C5", "domain": "C"}, {"id": 236, "text": "معمولاً می‌دانم در شرایط سخت چطور اوضاع را مدیریت کنم.", "reverse": true, "facet": "N6", "domain": "N"}, {"id": 237, "text": "دوستانم را سرگرم می‌کنم.", "reverse": false, "facet": "E6", "domain": "E"}, {"id": 238, "text": "فکر می‌کنم در برخورد با جرم، گاهی بیش از حد نرم عمل می‌شود.", "reverse": true, "facet": "O6", "domain": "O"}, {"id": 239, "text": "ترجیح می‌دهم زیاد درباره افراد نیازمند فکر نکنم.", "reverse": true, "facet": "A6", "domain": "A"}, {"id": 240, "text": "گاهی کارهای عجیب و نسنجیده انجام می‌دهم.", "reverse": true, "facet": "C6", "domain": "C"}, {"id": 241, "text": "معمولاً بابت اتفاقاتی که گذشته‌اند نگران نمی‌مانم.", "reverse": true, "facet": "N1", "domain": "N"}, {"id": 242, "text": "واقعاً علاقه زیادی به دیگران ندارم.", "reverse": true, "facet": "E1", "domain": "E"}, {"id": 243, "text": "به‌ندرت در افکارم غرق می‌شوم.", "reverse": true, "facet": "O1", "domain": "O"}, {"id": 244, "text": "در برخورد با دیگران محتاطم.", "reverse": true, "facet": "A1", "domain": "A"}, {"id": 245, "text": "گاهی احساس می‌کنم چیز زیادی برای ارائه ندارم.", "reverse": true, "facet": "C1", "domain": "C"}, {"id": 246, "text": "در موقعیت‌های ناراحت‌کننده معمولاً خونسردی‌ام را حفظ می‌کنم.", "reverse": true, "facet": "N2", "domain": "N"}, {"id": 247, "text": "از جمعیت زیاد دوری می‌کنم.", "reverse": true, "facet": "E2", "domain": "E"}, {"id": 248, "text": "کنسرت را دوست ندارم.", "reverse": true, "facet": "O2", "domain": "O"}, {"id": 249, "text": "گاهی از دیگران سوءاستفاده می‌کنم.", "reverse": true, "facet": "A2", "domain": "A"}, {"id": 250, "text": "بی‌نظمی دیگران خیلی اذیتم نمی‌کند.", "reverse": true, "facet": "C2", "domain": "C"}, {"id": 251, "text": "در مجموع با خودم احساس راحتی دارم.", "reverse": true, "facet": "N3", "domain": "N"}, {"id": 252, "text": "دوست ندارم توجه‌ها به سمت من بیاید.", "reverse": true, "facet": "E3", "domain": "E"}, {"id": 253, "text": "نوسان‌های احساسی شدیدی ندارم.", "reverse": true, "facet": "O3", "domain": "O"}, {"id": 254, "text": "گاهی از دیگران فاصله می‌گیرم و کمکشان نمی‌کنم.", "reverse": true, "facet": "A3", "domain": "A"}, {"id": 255, "text": "گاهی عمداً خلاف چیزی که از من خواسته شده عمل می‌کنم.", "reverse": true, "facet": "C3", "domain": "C"}, {"id": 256, "text": "موقعیت‌های اجتماعی دشوار معمولاً خیلی مرا آشفته نمی‌کنند.", "reverse": true, "facet": "N4", "domain": "N"}, {"id": 257, "text": "ترجیح می‌دهم کارها با ریتم خودشان پیش بروند.", "reverse": true, "facet": "E4", "domain": "E"}, {"id": 258, "text": "غذاهای جدید را دوست ندارم.", "reverse": true, "facet": "O4", "domain": "O"}, {"id": 259, "text": "گاهی سعی می‌کنم تلافی کنم.", "reverse": true, "facet": "A4", "domain": "A"}, {"id": 260, "text": "معمولاً فقط به اندازه‌ای کار می‌کنم که کار راه بیفتد.", "reverse": true, "facet": "C4", "domain": "C"}, {"id": 261, "text": "معمولاً بیشتر از توان مالی‌ام خرج نمی‌کنم.", "reverse": true, "facet": "N5", "domain": "N"}, {"id": 262, "text": "هیچ علاقه‌ای به ورزش‌های پرخطر مثل بانجی‌جامپینگ ندارم.", "reverse": true, "facet": "E5", "domain": "E"}, {"id": 263, "text": "بحث‌های نظری برایم چندان جذاب نیستند.", "reverse": true, "facet": "O5", "domain": "O"}, {"id": 264, "text": "گاهی درباره توانایی‌هایم زیاد حرف می‌زنم.", "reverse": true, "facet": "A5", "domain": "A"}, {"id": 265, "text": "شروع بعضی کارها برایم دشوار است.", "reverse": true, "facet": "C5", "domain": "C"}, {"id": 266, "text": "بعد از شکست یا مشکل، نسبتاً سریع دوباره خودم را جمع‌وجور می‌کنم.", "reverse": true, "facet": "N6", "domain": "N"}, {"id": 267, "text": "به این راحتی سرگرم یا خوشحال نمی‌شوم.", "reverse": true, "facet": "E6", "domain": "E"}, {"id": 268, "text": "فکر می‌کنم در برابر جرم باید سخت‌گیرانه برخورد کرد.", "reverse": true, "facet": "O6", "domain": "O"}, {"id": 269, "text": "فکر می‌کنم هر کسی باید تا حد زیادی از خودش مراقبت کند.", "reverse": true, "facet": "A6", "domain": "A"}, {"id": 270, "text": "گاهی بدون فکر عمل می‌کنم.", "reverse": true, "facet": "C6", "domain": "C"}, {"id": 271, "text": "معمولاً به‌راحتی با شرایط جدید سازگار می‌شوم.", "reverse": true, "facet": "N1", "domain": "N"}, {"id": 272, "text": "دیگران را تا حدی از خودم دور نگه می‌دارم.", "reverse": true, "facet": "E1", "domain": "E"}, {"id": 273, "text": "تصورکردن بعضی چیزها برایم دشوار است.", "reverse": true, "facet": "O1", "domain": "O"}, {"id": 274, "text": "گاهی فکر می‌کنم آدم‌ها ذاتاً بد هستند.", "reverse": true, "facet": "A1", "domain": "A"}, {"id": 275, "text": "گاهی پیامدهای کارها را درست نمی‌بینم.", "reverse": true, "facet": "C1", "domain": "C"}, {"id": 276, "text": "به‌ندرت از شرایط یا دیگران شکایت می‌کنم.", "reverse": true, "facet": "N2", "domain": "N"}, {"id": 277, "text": "محیط آرام و کم‌سر‌وصدا را ترجیح می‌دهم.", "reverse": true, "facet": "E2", "domain": "E"}, {"id": 278, "text": "از تماشای اجرای رقص لذت نمی‌برم.", "reverse": true, "facet": "O2", "domain": "O"}, {"id": 279, "text": "گاهی مانع پیش‌رفتن برنامه دیگران می‌شوم.", "reverse": true, "facet": "A2", "domain": "A"}, {"id": 280, "text": "بی‌نظمی معمولاً خیلی اذیتم نمی‌کند.", "reverse": true, "facet": "C2", "domain": "C"}, {"id": 281, "text": "در مجموع از خودم خیلی راضی هستم.", "reverse": true, "facet": "N3", "domain": "N"}, {"id": 282, "text": "گاهی نظرم را برای خودم نگه می‌دارم.", "reverse": true, "facet": "E3", "domain": "E"}, {"id": 283, "text": "درک آدم‌هایی که خیلی احساساتی می‌شوند برایم دشوار است.", "reverse": true, "facet": "O3", "domain": "O"}, {"id": 284, "text": "گاهی برای دیگران وقت نمی‌گذارم.", "reverse": true, "facet": "A3", "domain": "A"}, {"id": 285, "text": "گاهی واقعیت را طوری بیان می‌کنم که به نفعم باشد.", "reverse": true, "facet": "C3", "domain": "C"}, {"id": 286, "text": "می‌توانم از خودم و نظرم دفاع کنم.", "reverse": true, "facet": "N4", "domain": "N"}, {"id": 287, "text": "معمولاً آرام واکنش نشان می‌دهم.", "reverse": true, "facet": "E4", "domain": "E"}, {"id": 288, "text": "به روش‌های سنتی و آشنا وابستگی دارم.", "reverse": true, "facet": "O4", "domain": "O"}, {"id": 289, "text": "گاهی کینه را برای مدت طولانی نگه می‌دارم.", "reverse": true, "facet": "A4", "domain": "A"}, {"id": 290, "text": "گاهی زمان و انرژی کمی برای کارم می‌گذارم.", "reverse": true, "facet": "C4", "domain": "C"}, {"id": 291, "text": "به‌ندرت برای چیزهای غیرضروری ولخرجی می‌کنم.", "reverse": true, "facet": "N5", "domain": "N"}, {"id": 292, "text": "موسیقی بلند را دوست ندارم.", "reverse": true, "facet": "E5", "domain": "E"}, {"id": 293, "text": "از مطالعه مطالب دشوار دوری می‌کنم.", "reverse": true, "facet": "O5", "domain": "O"}, {"id": 294, "text": "گاهی خودم را مرکز توجه قرار می‌دهم.", "reverse": true, "facet": "A5", "domain": "A"}, {"id": 295, "text": "گاهی تصمیم‌ها را عقب می‌اندازم.", "reverse": true, "facet": "C5", "domain": "C"}, {"id": 296, "text": "حتی در موقعیت‌های پرتنش هم معمولاً آرام می‌مانم.", "reverse": true, "facet": "N6", "domain": "N"}, {"id": 297, "text": "به‌ندرت شوخی می‌کنم.", "reverse": true, "facet": "E6", "domain": "E"}, {"id": 298, "text": "ایستادن هنگام پخش سرود ملی برایم مهم است.", "reverse": true, "facet": "O6", "domain": "O"}, {"id": 299, "text": "با آدم‌هایی که خیلی ضعیف به نظر می‌رسند راحت نیستم.", "reverse": true, "facet": "A6", "domain": "A"}, {"id": 300, "text": "اغلب برنامه‌ها را در آخرین لحظه می‌چینم.", "reverse": true, "facet": "C6", "domain": "C"}];
+const labels = [
+ "اصلاً درباره من صدق نمی‌کند",
+ "کمی درباره من صدق می‌کند",
+ "تا حدی درباره من صدق می‌کند",
+ "تا حد زیادی درباره من صدق می‌کند",
+ "کاملاً درباره من صدق می‌کند"
+];
+const classes=["c1","c2","c3","c4","c5"];
+const ringValues=[1,0.25,0.5,0.75,1];
+let current = +(localStorage.getItem("ipip_fa_current")||0);
+let answers = JSON.parse(localStorage.getItem("ipip_fa_answers")||"{}");
+if(current<0||current>=questions.length) current=0;
+
+function render(){
+ const q=questions[current];
+ document.getElementById("prompt").textContent=q.text;
+ document.getElementById("counter").textContent=`گزاره ${current+1} از ${questions.length}`;
+ document.getElementById("fill").style.width=`${((current+1)/questions.length)*100}%`;
+ const box=document.getElementById("choices"); box.innerHTML="";
+ labels.forEach((label,i)=>{
+   const b=document.createElement("button");
+   b.className=`choice ${classes[i]}`+(answers[q.id]===i+1?" selected":"");
+   const radius = 16;
+   const circumference = 2 * Math.PI * radius;
+   const value = ringValues[i];
+   const dashoffset = circumference * (1 - value);
+   const progressColor = i === 0 ? "#da4a4a" : "#31a96b";
+   b.innerHTML = `
+     <span class="choice-content">
+       <svg class="choice-icon" viewBox="0 0 40 40" aria-hidden="true">
+         <circle class="track" cx="20" cy="20" r="${radius}"></circle>
+         <circle class="progress" cx="20" cy="20" r="${radius}"
+           style="stroke:${progressColor};stroke-dasharray:${circumference};stroke-dashoffset:${dashoffset};"></circle>
+       </svg>
+       <span class="choice-label">${label}</span>
+     </span>`;
+   b.onclick=()=>{answers[q.id]=i+1;save();render();setTimeout(()=>{if(current<questions.length-1){current++;save();render();}},160)};
+   box.appendChild(b);
+ });
+ document.getElementById("prev").disabled=current===0;
+ document.getElementById("next").textContent=current===questions.length-1?"پایان آزمون ←":"بعدی ←";
+ const resultBtn=document.getElementById("resultUnderEnd");
+ if(resultBtn) resultBtn.style.display = current===questions.length-1 ? "inline-block" : "none";
+}
+function save(){
+ localStorage.setItem("ipip_fa_answers",JSON.stringify(answers));
+ localStorage.setItem("ipip_fa_current",current);
+}
+document.getElementById("prev").onclick=()=>{if(current>0){current--;save();render();}};
+document.getElementById("next").onclick=()=>{
+ if(current<questions.length-1){current++;save();render();}
+ else {
+  const n=Object.keys(answers).length;
+  document.getElementById("doneText").textContent=`به ${n} مورد از ${questions.length} گزاره پاسخ داده‌اید.`;
+  document.getElementById("overlay").style.display="flex";
+ }
+};
+document.addEventListener("keydown",e=>{
+ if(["1","2","3","4","5"].includes(e.key)){
+   answers[questions[current].id]=+e.key;save();render();
+ }
+ if(e.key==="ArrowLeft") document.getElementById("next").click();
+ if(e.key==="ArrowRight") document.getElementById("prev").click();
+});
+
+
+const facetMeta = [{"key": "N1", "name": "نگرانی و حساسیت به فشار", "domain": "N"}, {"key": "E1", "name": "صمیمیت و ارتباط با دیگران", "domain": "E"}, {"key": "O1", "name": "تخیل و تصویرسازی ذهنی", "domain": "O"}, {"key": "A1", "name": "اعتماد به دیگران", "domain": "A"}, {"key": "C1", "name": "احساس توانمندی در انجام کارها", "domain": "C"}, {"key": "N2", "name": "واکنش به ناراحتی و کلافگی", "domain": "N"}, {"key": "E2", "name": "تمایل به جمع و گروه", "domain": "E"}, {"key": "O2", "name": "علاقه به هنر و زیبایی", "domain": "O"}, {"key": "A2", "name": "صداقت و درستکاری", "domain": "A"}, {"key": "C2", "name": "نظم و سامان‌دهی", "domain": "C"}, {"key": "N3", "name": "حال‌وهوای عاطفی", "domain": "N"}, {"key": "E3", "name": "ابراز نظر و پیش‌قدم‌شدن", "domain": "E"}, {"key": "O3", "name": "توجه به احساسات درونی", "domain": "O"}, {"key": "A3", "name": "توجه و کمک به دیگران", "domain": "A"}, {"key": "C3", "name": "مسئولیت‌پذیری و پایبندی", "domain": "C"}, {"key": "N4", "name": "راحتی در جمع و موقعیت‌های اجتماعی", "domain": "N"}, {"key": "E4", "name": "سطح فعالیت و پویایی", "domain": "E"}, {"key": "O4", "name": "علاقه به تجربه‌های تازه", "domain": "O"}, {"key": "A4", "name": "همکاری و پرهیز از درگیری", "domain": "A"}, {"key": "C4", "name": "تلاش برای پیشرفت", "domain": "C"}, {"key": "N5", "name": "کنترل خواسته‌های لحظه‌ای", "domain": "N"}, {"key": "E5", "name": "علاقه به هیجان و تجربه‌های پرتحرک", "domain": "E"}, {"key": "O5", "name": "کنجکاوی فکری", "domain": "O"}, {"key": "A5", "name": "فروتنی", "domain": "A"}, {"key": "C5", "name": "پیگیری و خودانضباطی", "domain": "C"}, {"key": "N6", "name": "مدیریت فشار و شرایط دشوار", "domain": "N"}, {"key": "E6", "name": "شادابی و نگاه مثبت", "domain": "E"}, {"key": "O6", "name": "پذیرش دیدگاه‌های متفاوت", "domain": "O"}, {"key": "A6", "name": "همدلی و دلسوزی", "domain": "A"}, {"key": "C6", "name": "احتیاط در تصمیم‌گیری", "domain": "C"}];
+const domainNames = {"N": "حساسیت هیجانی", "E": "برون‌گرایی", "O": "گشودگی به تجربه", "A": "همراهی و سازگاری", "C": "وظیفه‌شناسی"};
+
+function scoredValue(q){
+ const raw=answers[q.id];
+ if(!raw) return null;
+ return q.reverse ? (6-raw) : raw;
+}
+function scoreItems(items){
+ const vals=items.map(scoredValue).filter(v=>v!==null);
+ if(!vals.length) return null;
+ const mean=vals.reduce((a,b)=>a+b,0)/vals.length;
+ return Math.round(((mean-1)/4)*100);
+}
+function facetScore(key){ return scoreItems(questions.filter(q=>q.facet===key)); }
+function domainScore(key){ return scoreItems(questions.filter(q=>q.domain===key)); }
+function levelLabel(s){ if(s<34)return "پایین"; if(s<67)return "میانه"; return "بالا"; }
+function facetText(meta,s){
+ const lvl=levelLabel(s);
+ const nm=meta.name;
+ if(lvl==="بالا") return `این ویژگی در پاسخ‌های شما پررنگ‌تر دیده می‌شود. «${nm}» احتمالاً در رفتار روزمره و سبک کاری شما نقش قابل‌توجهی دارد.`;
+ if(lvl==="پایین") return `این ویژگی در پاسخ‌های شما کمتر از بخش‌های دیگر دیده می‌شود. «${nm}» معمولاً عامل غالب در رفتار شما نیست.`;
+ return `این ویژگی در پاسخ‌های شما در محدوده متعادل قرار دارد و بسته به موقعیت می‌تواند کم‌وبیش خودش را نشان دهد.`;
+}
+function domainText(k,s){
+ const map={
+  N:"این بُعد نشان می‌دهد در برابر نگرانی، فشار و نوسان‌های هیجانی معمولاً چگونه واکنش نشان می‌دهید.",
+  E:"این بُعد به میزان انرژی اجتماعی، تعامل با دیگران، پیش‌قدم‌شدن و فعالیت شما مربوط است.",
+  O:"این بُعد نشان‌دهنده علاقه به تجربه‌های تازه، تخیل، هنر، ایده‌های جدید و کنجکاوی ذهنی است.",
+  A:"این بُعد به اعتماد، همکاری، همدلی، ملاحظه دیگران و شیوه برخورد شما در روابط مربوط می‌شود.",
+  C:"این بُعد به نظم، مسئولیت‌پذیری، پیگیری، هدف‌مندی و دقت در تصمیم‌ها مربوط است."
+ };
+ return map[k]+" امتیاز نسبی شما در این بُعد "+s+"٪ است.";
+}
+function buildOverall(){
+ const ds=["N","E","O","A","C"].map(k=>({k,s:domainScore(k)}));
+ const hi=[...ds].sort((a,b)=>b.s-a.s)[0], lo=[...ds].sort((a,b)=>a.s-b.s)[0];
+ return `در پاسخ‌های شما، «${domainNames[hi.k]}» نسبت به سایر ابعاد پررنگ‌تر و «${domainNames[lo.k]}» کم‌رنگ‌تر دیده می‌شود. این تفاوت‌ها به معنای خوب یا بد بودن یک ویژگی نیستند؛ مهم‌تر این است که ترکیب این پنج بُعد و ۳۰ ویژگی جزئی‌تر، سبک شخصیتی منحصربه‌فرد شما را شکل می‌دهد.`;
+}
+function showReport(){
+ const answered=Object.keys(answers).length;
+ if(answered<questions.length){
+   if(!confirm(`هنوز ${questions.length-answered} گزاره بدون پاسخ مانده است. گزارش فعلی ناقص خواهد بود. ادامه می‌دهید؟`)) return;
+ }
+ document.getElementById("answeredBadge").textContent=`${answered} پاسخ از ${questions.length}`;
+
+ if(participant){
+   const extra = participant.employeeId ? ` · کد پرسنلی: ${participant.employeeId}` : "";
+   document.getElementById("participantReportLine").textContent =
+     `${participant.fullName} · ${participant.email}${extra}`;
+ }
+
+ document.getElementById("overallText").textContent=buildOverall();
+ const holder=document.getElementById("facetCards"); holder.innerHTML="";
+ const domainOrder=["N","E","O","A","C"];
+ domainOrder.forEach(d=>{
+   const ds=domainScore(d);
+   const section=document.createElement("div");
+   section.style.gridColumn="1/-1";
+   section.innerHTML=`<div class="summary-card" style="margin:8px 0 2px"><div class="facet-top"><div class="facet-name" style="font-size:19px">${domainNames[d]}</div><div class="score-pill">${ds}٪ · ${levelLabel(ds)}</div></div><div class="meter"><span style="width:${ds}%"></span></div><p class="interp">${domainText(d,ds)}</p></div>`;
+   holder.appendChild(section);
+   facetMeta.filter(f=>f.domain===d).forEach(f=>{
+     const s=facetScore(f.key);
+     const card=document.createElement("div"); card.className="facet";
+     card.innerHTML=`<div class="facet-top"><div class="facet-name">${f.name}</div><div class="score-pill">${s}٪ · ${levelLabel(s)}</div></div><div class="meter"><span style="width:${s}%"></span></div><p class="interp">${facetText(f,s)}</p>`;
+     holder.appendChild(card);
+   });
+ });
+ document.getElementById("quizArea").style.display="none";
+ document.getElementById("quizFooter").style.display="none";
+ document.getElementById("quizHeader").style.display="none";
+ document.getElementById("reportWrap").style.display="block";
+ prepareDownloadLink();
+ if(answered===questions.length){ setTimeout(()=>emailCurrentReport(),300); }
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function getReportPrintStyles(){
+ return `*{box-sizing:border-box} body{margin:0;padding:28px;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#14213d;background:#fff;direction:rtl} .report-wrap{display:block!important;max-width:1100px;margin:0 auto;padding:0} .report-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:22px} .report-title{font-size:24px;font-weight:600;margin:0 0 8px} .report-sub{color:#77809a;line-height:1.9;margin:0} .badge{background:#f2efff;color:#654fc4;border:1px solid #ddd5ff;border-radius:999px;padding:8px 14px;font-weight:600;white-space:nowrap} .summary-card{background:#faf9ff;border:1px solid #e8e5f3;border-radius:18px;padding:20px 22px;margin-bottom:18px;break-inside:avoid} .summary-card h3{margin:0 0 10px;font-size:17px;font-weight:600} .summary-card p{margin:0;line-height:2;color:#424b66} .facets{display:grid;grid-template-columns:repeat(2,1fr);gap:14px} .facet{background:#fff;border:1px solid #e9ebf2;border-radius:16px;padding:18px;break-inside:avoid} .facet-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px} .facet-name{font-size:16px;font-weight:600} .score-pill{border-radius:999px;padding:5px 10px;font-weight:600;background:#f4f5fa;font-size:13px} .meter{height:9px;background:#edf0f5;border-radius:99px;overflow:hidden;margin:9px 0 12px;direction:ltr} .meter>span{display:block;height:100%;border-radius:99px;background:#7a5bde} .interp{color:#4f5872;line-height:1.9;font-size:14px;margin:0} .report-note{margin-top:18px;padding:14px 16px;border-radius:15px;background:#fff8e9;border:1px solid #f1dfb7;color:#6f5d34;line-height:1.9;font-size:13px} .report-actions{display:none!important} @page{size:A4;margin:14mm}`;
+}
+function buildStandaloneReportHtml(){
+ const report=document.getElementById("reportWrap").cloneNode(true);
+ const actions=report.querySelector(".report-actions"); if(actions) actions.remove();
+ return `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>گزارش شخصیت IPIP-NEO</title><style>${getReportPrintStyles()}</style></head><body>${report.outerHTML}</body></html>`;
+}
+function prepareDownloadLink(){
+ const a=document.getElementById("downloadReportLink"); if(!a)return;
+ const content=buildStandaloneReportHtml();
+ const blob=new Blob([content],{type:"text/html;charset=utf-8"});
+ if(a.dataset.url) URL.revokeObjectURL(a.dataset.url);
+ const url=URL.createObjectURL(blob); a.href=url; a.dataset.url=url; a.download="IPIP-NEO-Persian-Report.html";
+}
+
+function collectScoresForSubmission(){
+ const domains={};
+ ["N","E","O","A","C"].forEach(k=>domains[k]=domainScore(k));
+ const facets={};
+ facetMeta.forEach(f=>facets[f.key]={name:f.name,score:facetScore(f.key),domain:f.domain});
+ return {domains,facets};
+}
+
+async function makePdfBase64(){
+ const element=document.getElementById("reportWrap").cloneNode(true);
+ const actions=element.querySelector(".report-actions"); if(actions) actions.remove();
+ const emailStatus=element.querySelector("#emailStatus"); if(emailStatus) emailStatus.remove();
+ const retry=element.querySelector("#retryEmail"); if(retry) retry.remove();
+
+ const holder=document.createElement("div");
+ holder.style.position="fixed";
+ holder.style.left="-12000px";
+ holder.style.top="0";
+ holder.style.width="1050px";
+ holder.style.background="#fff";
+ holder.style.padding="28px";
+ holder.style.direction="rtl";
+ holder.appendChild(element);
+ document.body.appendChild(holder);
+
+ try{
+   const options={
+     margin:[10,10,10,10],
+     filename:"IPIP-NEO-Persian-Report.pdf",
+     image:{type:"jpeg",quality:0.96},
+     html2canvas:{scale:1.45,useCORS:true,backgroundColor:"#ffffff"},
+     jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},
+     pagebreak:{mode:["avoid-all","css","legacy"]}
+   };
+   const dataUri=await html2pdf().set(options).from(element).outputPdf("datauristring");
+   return dataUri.split(",")[1];
+ }finally{
+   holder.remove();
+ }
+}
+
+
+async function emailCurrentReport(){
+ const status=document.getElementById("emailStatus");
+ const retry=document.getElementById("retryEmail");
+ if(!participant || !participant.email){
+   status.textContent="اطلاعات ایمیل شرکت‌کننده در دسترس نیست.";
+   status.className="email-status err";
+   retry.style.display="inline-block";
+   return;
+ }
+ if(!window.APP_CONFIG || !APP_CONFIG.googleAppsScriptUrl || APP_CONFIG.googleAppsScriptUrl.includes("PASTE_")){
+   status.textContent="آدرس سرویس ارسال ایمیل هنوز تنظیم نشده است. مدیر آزمون باید config.js را تکمیل کند.";
+   status.className="email-status err";
+   retry.style.display="inline-block";
+   return;
+ }
+ status.textContent="در حال ساخت PDF و ارسال گزارش به ایمیل‌ها…";
+ status.className="email-status";
+ retry.style.display="none";
+
+ try{
+   const pdfBase64=await makePdfBase64();
+   const scores=collectScoresForSubmission();
+   const payload={
+     fullName:participant.fullName,
+     email:participant.email,
+     employeeId:participant.employeeId,
+     pdfBase64,
+     domains:JSON.stringify(scores.domains),
+     facets:JSON.stringify(scores.facets),
+     source:"github-pages"
+   };
+
+   const form=document.createElement("form");
+   form.method="POST";
+   form.action=APP_CONFIG.googleAppsScriptUrl;
+   form.target="gasSubmitFrame";
+   form.style.display="none";
+
+   Object.entries(payload).forEach(([key,value])=>{
+     const input=document.createElement("input");
+     input.type="hidden";
+     input.name=key;
+     input.value=value ?? "";
+     form.appendChild(input);
+   });
+
+   let iframe=document.getElementById("gasSubmitFrame");
+   if(!iframe){
+     iframe=document.createElement("iframe");
+     iframe.name="gasSubmitFrame";
+     iframe.id="gasSubmitFrame";
+     iframe.style.display="none";
+     document.body.appendChild(iframe);
+   }
+
+   let done=false;
+   const cleanup=()=>{
+     if(form.parentNode) form.remove();
+   };
+
+   iframe.onload=()=>{
+     if(done) return;
+     done=true;
+     status.textContent=`گزارش برای ارسال به ${participant.email} و ایمیل مسئول سازمان تحویل سرویس Gmail شد.`;
+     status.className="email-status ok";
+     localStorage.setItem("ipip_fa_last_sent",new Date().toISOString());
+     cleanup();
+   };
+
+   document.body.appendChild(form);
+   form.submit();
+
+   setTimeout(()=>{
+     if(done) return;
+     done=true;
+     status.textContent="درخواست ارسال ثبت شد. اگر ایمیل را دریافت نکردید، چند دقیقه بعد دوباره تلاش کنید یا گزارش را دانلود کنید.";
+     status.className="email-status ok";
+     cleanup();
+   },6000);
+
+ }catch(err){
+   console.error(err);
+   status.textContent="ارسال خودکار ایمیل انجام نشد. می‌توانید دوباره تلاش کنید یا گزارش را از همین صفحه دانلود کنید.";
+   status.className="email-status err";
+   retry.style.display="inline-block";
+ }
+}
+
+
+function printCurrentReport(){ window.print(); }
+
+function backToQuiz(){
+ document.getElementById("reportWrap").style.display="none";
+ document.getElementById("quizArea").style.display="";
+ document.getElementById("quizFooter").style.display="";
+ document.getElementById("quizHeader").style.display="";
+ render();
+}
+
+render();
+</script>
+</body></html>
